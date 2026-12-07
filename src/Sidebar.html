@@ -1,7 +1,7 @@
-<!DOCTYPE html>
+<!doctype html>
 <html>
   <head>
-    <base target="_top">
+    <base target="_top" />
     <!-- Use a templated HTML printing scriptlet to import common stylesheet -->
     <?!= HtmlService.createHtmlOutputFromFile('Stylesheet').getContent(); ?>
   </head>
@@ -9,9 +9,9 @@
     <!-- Below is the HTML code that defines the sidebar element structure. -->
     <div class="sidebar branding-below">
       <p>
-        This add-on allows you to resize, with precision, the charts in the
-        active sheet. Type the desired width and height in inches or pixels,
-        select a resolution, choose the charts and press "Resize Selected"
+        This add-on allows you to resize, with precision, the charts in the active sheet. Type the
+        desired width and height in inches or pixels, select a resolution, choose the charts and
+        press "Resize Selected"
       </p>
       <div role="form" id="resize-charts-form" aria-label="Resize charts form">
         <div class="block form-group" id="sidebar-units-block">
@@ -23,11 +23,25 @@
         </div>
         <div class="block form-group" id="sidebar-width-block">
           <label for="sidebar-width">Width</label>
-          <input id="sidebar-width" type="number" min="1" max="3000" style="width: 5.5em;" value="6.00">
+          <input
+            id="sidebar-width"
+            type="number"
+            min="1"
+            max="3000"
+            style="width: 5.5em"
+            value="6.00"
+          />
         </div>
         <div class="block form-group" id="sidebar-height-block">
           <label for="sidebar-height">Height</label>
-          <input id="sidebar-height" type="number" min="1" max="3000" style="width: 5.5em;" value="4.10">
+          <input
+            id="sidebar-height"
+            type="number"
+            min="1"
+            max="3000"
+            style="width: 5.5em"
+            value="4.10"
+          />
         </div>
         <div class="block form-group" id="sidebar-resolution-block">
           <label for="sidebar-resolution">Resolution (pixels/inch)</label>
@@ -38,9 +52,16 @@
             <option value="custom">Custom</option>
           </select>
         </div>
-        <div class="block form-group" id="sidebar-custom-block" style="display: none;">
+        <div class="block form-group" id="sidebar-custom-block" style="display: none">
           <label for="sidebar-custom">Custom Resolution (pixels/inch)</label>
-          <input id="sidebar-custom" type="number" min="1" max="3000" style="width: 5.5em;" value="96">
+          <input
+            id="sidebar-custom"
+            type="number"
+            min="1"
+            max="3000"
+            style="width: 5.5em"
+            value="96"
+          />
         </div>
         <div class="block form-group" id="sidebar-charts-block">
           <label>Charts</label>
@@ -52,7 +73,12 @@
           <div id="sidebar-charts-list"><span class="secondary">Loading charts...</span></div>
         </div>
         <div>
-          <p><span class="secondary">Resulting Size: <span id="sidebar-width-inches">0.00</span> x <span id="sidebar-height-inches">0.00</span> inches</span></p>
+          <p>
+            <span class="secondary"
+              >Resulting Size: <span id="sidebar-width-inches">0.00</span> x
+              <span id="sidebar-height-inches">0.00</span> inches</span
+            >
+          </p>
         </div>
         <div class="block" id="sidebar-button-all">
           <button id="sidebar-all-button" class="action">Resize Selected</button>
@@ -63,10 +89,17 @@
 
     <!-- Enter sidebar bottom-branding below. -->
     <div class="sidebar bottom">
-      <img alt="Add-on logo" class="logo" width="15"
-          src="https://raw.githubusercontent.com/leonelgalan/resize_charts/master/logo-tight.png">
+      <img
+        alt="Add-on logo"
+        class="logo"
+        width="15"
+        src="https://raw.githubusercontent.com/leonelgalan/resize_charts/main/logo-tight.png"
+      />
       <span class="gray branding-text">
-        Resize Charts is an <a href="https://github.com/leonelgalan/resize_charts" target="_blank">Open Source Add-on</a>
+        Resize Charts is an
+        <a href="https://github.com/leonelgalan/resize_charts" target="_blank"
+          >Open Source Add-on</a
+        >
       </span>
     </div>
 
