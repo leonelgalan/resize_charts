@@ -1,5 +1,6 @@
-<script src="//ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
 <script>
+  var PRESET_RESOLUTIONS = [72, 144, 300];
   var units, width, height, resolution;
   var $units, $width, $height, $resolution, $custom, $customContainer;
 
@@ -14,11 +15,11 @@
     units = $units.val();
 
     $width = $('#sidebar-width');
-    $width.change(onWidthChange);
+    $width.on('input change', onWidthChange);
     width = Number($width.val());
 
     $height = $('#sidebar-height');
-    $height.change(onHeightChange);
+    $height.on('input change', onHeightChange);
     height = Number($height.val());
 
     $resolution = $('#sidebar-resolution');
@@ -28,9 +29,13 @@
     $customContainer = $('#sidebar-custom-block');
     $custom = $('#sidebar-custom');
     $custom.change(onResolutionChange);
-    
+
     updateResultingSize();
   });
+
+  function isPositive(value) {
+    return typeof value === 'number' && isFinite(value) && value > 0;
+  }
 
   /**
    * Handle units change
@@ -39,13 +44,13 @@
     units = this.value;
 
     if (units === 'pixels') {
-      width = (width * resolution).toFixed(0);
+      width = Math.round(width * resolution);
+      height = Math.round(height * resolution);
       $width.val(width);
-      height = (height * resolution).toFixed(0);
       $height.val(height);
     } else if (units === 'inches') {
-      width = width / resolution;
-      height = height / resolution;
+      width = Number((width / resolution).toFixed(2));
+      height = Number((height / resolution).toFixed(2));
       $width.val(width.toFixed(2));
       $height.val(height.toFixed(2));
     }
@@ -73,85 +78,80 @@
    * Hide it when a preset resolution is set.
    */
   function onResolutionChange() {
-    var newResolution = this.value;
-    if (newResolution === 'custom') {
+    if (this.value === 'custom') {
       $customContainer.show();
       $custom.val(resolution);
       return;
     }
 
-    if ($.inArray(Number(newResolution), [72, 144, 300]) !== -1) {
-      $resolution.val(newResolution);
+    var newResolution = Number(this.value);
+    if (!isPositive(newResolution)) {
+      showStatus('Resolution must be a positive number', 'error');
+      $custom.val(resolution);
+      return;
+    }
+
+    if ($.inArray(newResolution, PRESET_RESOLUTIONS) !== -1) {
+      $resolution.val(String(newResolution));
       $customContainer.hide();
     }
 
     var oldResolution = resolution;
-    resolution = Number(newResolution);
-
-    if (units === 'pixels' && resolution !== 0) {
-      width = ((width / oldResolution) * resolution).toFixed(0);
-      $width.val(width);
-      height = ((height / oldResolution) * resolution).toFixed(0);
-      $height.val(height);
-     }
-
-     updateResultingSize();
-    }
-
-  /**
-   * Handle resolution change, show custom input when "Custom" is selected.
-   * Hide it when a preset resolution is set.
-   */
-  function updateResultingSize() {
-    var widthInches, heightInches;
+    resolution = newResolution;
 
     if (units === 'pixels') {
-      widthInches = units === 'pixels' ? width / resolution : width;
-      heightInches = units === 'pixels' ? height / resolution : height;
-    } else if (units === 'inches') {
-      widthInches = width;
-      heightInches = height;
+      width = Math.round((width / oldResolution) * resolution);
+      height = Math.round((height / oldResolution) * resolution);
+      $width.val(width);
+      $height.val(height);
     }
 
-    $('#sidebar-width-inches').html(widthInches.toFixed(2));
-    $('#sidebar-height-inches').html(heightInches.toFixed(2));
+    updateResultingSize();
   }
 
   /**
-   * Calls the server to retrieve information from the sheet.
-   * Gets the value in the active cell, which is then placed in the
-   * sidebar text field.
+   * Shows the resulting size in inches below the fields.
+   */
+  function updateResultingSize() {
+    var factor = units === 'pixels' ? resolution : 1;
+    var widthInches = width / factor;
+    var heightInches = height / factor;
+
+    $('#sidebar-width-inches').text(isPositive(widthInches) ? widthInches.toFixed(2) : '-');
+    $('#sidebar-height-inches').text(isPositive(heightInches) ? heightInches.toFixed(2) : '-');
+  }
+
+  /**
+   * Sends the requested size, in whole pixels, to the server.
    */
   function onAllClick() {
-    this.disabled = true;
+    var button = this;
+    button.disabled = true;
 
-    if (width === 0 || height === 0 || resolution === 0) {
-      showStatus('All Width, Height, and Resolution are required', 'error');
-      this.disabled = false;
+    if (!isPositive(width) || !isPositive(height) || !isPositive(resolution)) {
+      showStatus('Width, Height, and Resolution must be positive numbers', 'error');
+      button.disabled = false;
       return;
     }
-    
-    var multiplier = 1;
-    if (units === 'inches') {
-      multiplier = resolution;
-    }
 
-    // Send the value to the server and handle the response.
+    var multiplier = units === 'inches' ? resolution : 1;
+    var widthPixels = Math.round(width * multiplier);
+    var heightPixels = Math.round(height * multiplier);
+    var requested = width + ' by ' + height + ' ' + units;
+
+    showStatus('Resizing...');
     google.script.run
-        .withSuccessHandler(
-          function(msg, element) {
-            // Respond to success conditions here.
-            showStatus('Charts resized successfully to ' + width + ' by ' + height + ' ' + units, 'success');
-            element.disabled = false;
-          })
-        .withFailureHandler(
-          function(msg, element) {
-            // Respond to failure conditions here.
-            showStatus(msg, 'error');
-            element.disabled = false;
-          })
-        .withUserObject(this)
-        .resizeAllCharts(width * multiplier, height * multiplier);
+        .withSuccessHandler(function(result, element) {
+          var count = result.resized + ' chart' + (result.resized === 1 ? '' : 's');
+          showStatus('Resized ' + count + ' to ' + requested + ' (' + result.width + ' x ' + result.height + ' px)', 'success');
+          element.disabled = false;
+        })
+        .withFailureHandler(function(error, element) {
+          showStatus(error && error.message ? error.message : String(error), 'error');
+          element.disabled = false;
+        })
+        .withUserObject(button)
+        .resizeAllCharts(widthPixels, heightPixels);
   }
 
   /**
@@ -162,10 +162,9 @@
    *   should be displayed as.
    */
   function showStatus(msg, classId) {
-    $('#sidebar-status').removeClass().html(msg);
+    $('#sidebar-status').removeClass().text(msg);
     if (classId) {
       $('#sidebar-status').addClass(classId);
     }
   }
-
 </script>

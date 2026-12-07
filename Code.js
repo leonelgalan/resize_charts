@@ -2,7 +2,8 @@
  * @OnlyCurrentDoc  Limits the script to only accessing the current spreadsheet.
  */
 
-var SIDEBAR_TITLE = 'Resize Charts';
+const SIDEBAR_TITLE = 'Resize Charts';
+const MAX_PIXELS = 10000;
 
 /**
  * Adds a custom menu with items to show the sidebar and dialog.
@@ -10,7 +11,6 @@ var SIDEBAR_TITLE = 'Resize Charts';
  * @param {Object} e The event parameter for a simple onOpen trigger.
  */
 function onOpen(e) {
-  console.info('onOpen', 'e.authMode', e && e.authMode)
   SpreadsheetApp.getUi()
       .createAddonMenu()
       .addItem('Show Sidebar', 'showSidebar')
@@ -24,7 +24,6 @@ function onOpen(e) {
  * @param {Object} e The event parameter for a simple onInstall trigger.
  */
 function onInstall(e) {
-  console.info('onInstall', 'e.authMode', e && e.authMode)
   onOpen(e);
 }
 
@@ -33,29 +32,63 @@ function onInstall(e) {
  * project file.
  */
 function showSidebar() {
-  var ui = HtmlService.createTemplateFromFile('Sidebar')
+  const ui = HtmlService.createTemplateFromFile('Sidebar')
       .evaluate()
-      .setTitle(SIDEBAR_TITLE)
-      .setSandboxMode(HtmlService.SandboxMode.IFRAME);
+      .setTitle(SIDEBAR_TITLE);
   SpreadsheetApp.getUi().showSidebar(ui);
+}
+
+/**
+ * Converts a client-supplied size into a whole number of pixels.
+ *
+ * @param {*} value
+ * @param {String} label
+ * @return {Number}
+ */
+function toPixels_(value, label) {
+  const pixels = Math.round(Number(value));
+  if (!isFinite(pixels) || pixels < 1 || pixels > MAX_PIXELS) {
+    throw new Error(label + ' must be between 1 and ' + MAX_PIXELS + ' pixels (got ' + value + ').');
+  }
+  return pixels;
 }
 
 /**
  * Resizes all charts in current sheet
  *
- * @param {Number} width
- * @param {Number} height
+ * @param {Number} width in pixels
+ * @param {Number} height in pixels
+ * @return {Object} {resized, width, height}
  */
 function resizeAllCharts(width, height) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getActiveSheet();
-  var charts = sheet.getCharts();
-  for (var i in charts) {
-    var chart = charts[i];
-    var newChart = chart.modify()
-      .setOption('width', Number(width))
-      .setOption('height', Number(height))
-      .build();
-    sheet.updateChart(newChart);
+  const widthPixels = toPixels_(width, 'Width');
+  const heightPixels = toPixels_(height, 'Height');
+  const sheet = SpreadsheetApp.getActiveSheet();
+  const charts = sheet.getCharts();
+
+  if (charts.length === 0) {
+    throw new Error('There are no charts in the active sheet "' + sheet.getName() + '".');
   }
+
+  let resized = 0;
+  const failures = [];
+  for (let i = 0; i < charts.length; i++) {
+    try {
+      const newChart = charts[i].modify()
+          .setOption('width', widthPixels)
+          .setOption('height', heightPixels)
+          .build();
+      sheet.updateChart(newChart);
+      resized++;
+    } catch (err) {
+      console.error('resizeAllCharts: chart ' + (i + 1) + ' failed', err);
+      failures.push('chart ' + (i + 1) + ': ' + (err && err.message ? err.message : err));
+    }
+  }
+
+  if (failures.length > 0) {
+    throw new Error('Resized ' + resized + ' of ' + charts.length + ' charts. Failed ' + failures.join('; '));
+  }
+
+  return { resized: resized, width: widthPixels, height: heightPixels };
 }
