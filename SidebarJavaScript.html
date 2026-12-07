@@ -26,6 +26,11 @@
     $resolution.change(onResolutionChange);
     resolution = Number($resolution.val());
 
+    $('#sidebar-select-all').click(function(e) { e.preventDefault(); setAllCharts(true); });
+    $('#sidebar-select-none').click(function(e) { e.preventDefault(); setAllCharts(false); });
+    $('#sidebar-refresh-charts').click(function(e) { e.preventDefault(); loadCharts(); });
+    loadCharts();
+
     $customContainer = $('#sidebar-custom-block');
     $custom = $('#sidebar-custom');
     $custom.change(onResolutionChange);
@@ -122,11 +127,71 @@
   }
 
   /**
-   * Sends the requested size, in whole pixels, to the server.
+   * Loads the active sheet's charts from the server into the checkbox list.
+   */
+  function loadCharts() {
+    var $list = $('#sidebar-charts-list');
+    $list.html('<span class="secondary">Loading charts...</span>');
+    google.script.run
+        .withSuccessHandler(renderCharts)
+        .withFailureHandler(function(error) {
+          $list.html('<span class="secondary">Could not load charts.</span>');
+          showStatus(error && error.message ? error.message : String(error), 'error');
+        })
+        .getCharts();
+  }
+
+  /**
+   * Renders a checkbox per chart, all checked by default.
+   *
+   * @param {Object[]} charts Array of {id, label} objects.
+   */
+  function renderCharts(charts) {
+    var $list = $('#sidebar-charts-list').empty();
+    var hasCharts = charts && charts.length > 0;
+    $('#sidebar-charts-actions a').not('#sidebar-refresh-charts').toggle(hasCharts);
+    $('#sidebar-all-button').prop('disabled', !hasCharts);
+    if (!hasCharts) {
+      $list.html('<span class="secondary">No charts found in the active sheet.</span>');
+      return;
+    }
+    $.each(charts, function(i, chart) {
+      var inputId = 'sidebar-chart-' + i;
+      var $item = $('<div>');
+      $('<input type="checkbox" class="sidebar-chart" checked>')
+          .attr('id', inputId)
+          .val(chart.id)
+          .appendTo($item);
+      $('<label>').attr('for', inputId).text(chart.label).appendTo($item);
+      $list.append($item);
+    });
+  }
+
+  /**
+   * Checks or unchecks every chart checkbox.
+   *
+   * @param {Boolean} checked
+   */
+  function setAllCharts(checked) {
+    $('.sidebar-chart').prop('checked', checked);
+  }
+
+  /**
+   * Sends the requested size, in whole pixels, and the selected chart ids to the server.
    */
   function onAllClick() {
     var button = this;
     button.disabled = true;
+
+    var chartIds = $('.sidebar-chart:checked').map(function() {
+      return this.value;
+    }).get();
+
+    if (chartIds.length === 0) {
+      showStatus('Select at least one chart to resize', 'error');
+      button.disabled = false;
+      return;
+    }
 
     if (!isPositive(width) || !isPositive(height) || !isPositive(resolution)) {
       showStatus('Width, Height, and Resolution must be positive numbers', 'error');
@@ -151,7 +216,7 @@
           element.disabled = false;
         })
         .withUserObject(button)
-        .resizeAllCharts(widthPixels, heightPixels);
+        .resizeCharts(widthPixels, heightPixels, chartIds);
   }
 
   /**
