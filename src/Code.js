@@ -11,10 +11,7 @@ const MAX_PIXELS = 10000;
  * @param {Object} e The event parameter for a simple onOpen trigger.
  */
 function onOpen(e) {
-  SpreadsheetApp.getUi()
-      .createAddonMenu()
-      .addItem('Show Sidebar', 'showSidebar')
-      .addToUi();
+  SpreadsheetApp.getUi().createAddonMenu().addItem('Show Sidebar', 'showSidebar').addToUi();
 }
 
 /**
@@ -32,9 +29,7 @@ function onInstall(e) {
  * project file.
  */
 function showSidebar() {
-  const ui = HtmlService.createTemplateFromFile('Sidebar')
-      .evaluate()
-      .setTitle(SIDEBAR_TITLE);
+  const ui = HtmlService.createTemplateFromFile('Sidebar').evaluate().setTitle(SIDEBAR_TITLE);
   SpreadsheetApp.getUi().showSidebar(ui);
 }
 
@@ -48,7 +43,9 @@ function showSidebar() {
 function toPixels_(value, label) {
   const pixels = Math.round(Number(value));
   if (!isFinite(pixels) || pixels < 1 || pixels > MAX_PIXELS) {
-    throw new Error(label + ' must be between 1 and ' + MAX_PIXELS + ' pixels (got ' + value + ').');
+    throw new Error(
+      label + ' must be between 1 and ' + MAX_PIXELS + ' pixels (got ' + value + ').',
+    );
   }
   return pixels;
 }
@@ -60,7 +57,7 @@ function toPixels_(value, label) {
  */
 function getCharts() {
   const sheet = SpreadsheetApp.getActiveSheet();
-  return sheet.getCharts().map(function(chart) {
+  return sheet.getCharts().map(function (chart) {
     return { id: String(chart.getChartId()), label: getChartLabel_(sheet, chart) };
   });
 }
@@ -75,7 +72,7 @@ function getCharts() {
 function getChartLabel_(sheet, chart) {
   const info = chart.getContainerInfo();
   const cell = sheet.getRange(info.getAnchorRow(), info.getAnchorColumn()).getA1Notation();
-  let title = null;
+  let title;
   try {
     title = chart.getOptions().get('title');
   } catch (err) {
@@ -106,22 +103,27 @@ function resizeCharts(width, height, chartIds) {
   }
 
   const selectedIds = chartIds.map(String);
-  const selected = charts.filter(function(chart) {
+  const selected = charts.filter(function (chart) {
     return selectedIds.indexOf(String(chart.getChartId())) !== -1;
   });
 
   if (selected.length === 0) {
-    throw new Error('None of the selected charts are in the active sheet "' + sheet.getName() + '". Refresh the chart list.');
+    throw new Error(
+      'None of the selected charts are in the active sheet "' +
+        sheet.getName() +
+        '". Refresh the chart list.',
+    );
   }
 
   let resized = 0;
   const failures = [];
   for (let i = 0; i < selected.length; i++) {
     try {
-      const newChart = selected[i].modify()
-          .setOption('width', widthPixels)
-          .setOption('height', heightPixels)
-          .build();
+      const newChart = selected[i]
+        .modify()
+        .setOption('width', widthPixels)
+        .setOption('height', heightPixels)
+        .build();
       sheet.updateChart(newChart);
       resized++;
     } catch (err) {
@@ -132,7 +134,9 @@ function resizeCharts(width, height, chartIds) {
   }
 
   if (failures.length > 0) {
-    throw new Error('Resized ' + resized + ' of ' + selected.length + ' charts. Failed ' + failures.join('; '));
+    throw new Error(
+      'Resized ' + resized + ' of ' + selected.length + ' charts. Failed ' + failures.join('; '),
+    );
   }
 
   return { resized: resized, width: widthPixels, height: heightPixels };

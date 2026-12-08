@@ -7,7 +7,7 @@
   /**
    * Run initializations on sidebar load.
    */
-  $(function() {
+  $(function () {
     $('#sidebar-all-button').click(onAllClick);
 
     $units = $('#sidebar-units');
@@ -26,9 +26,18 @@
     $resolution.change(onResolutionChange);
     resolution = Number($resolution.val());
 
-    $('#sidebar-select-all').click(function(e) { e.preventDefault(); setAllCharts(true); });
-    $('#sidebar-select-none').click(function(e) { e.preventDefault(); setAllCharts(false); });
-    $('#sidebar-refresh-charts').click(function(e) { e.preventDefault(); loadCharts(); });
+    $('#sidebar-select-all').click(function (e) {
+      e.preventDefault();
+      setAllCharts(true);
+    });
+    $('#sidebar-select-none').click(function (e) {
+      e.preventDefault();
+      setAllCharts(false);
+    });
+    $('#sidebar-refresh-charts').click(function (e) {
+      e.preventDefault();
+      loadCharts();
+    });
     loadCharts();
 
     $customContainer = $('#sidebar-custom-block');
@@ -133,12 +142,12 @@
     var $list = $('#sidebar-charts-list');
     $list.html('<span class="secondary">Loading charts...</span>');
     google.script.run
-        .withSuccessHandler(renderCharts)
-        .withFailureHandler(function(error) {
-          $list.html('<span class="secondary">Could not load charts.</span>');
-          showStatus(error && error.message ? error.message : String(error), 'error');
-        })
-        .getCharts();
+      .withSuccessHandler(renderCharts)
+      .withFailureHandler(function (error) {
+        $list.html('<span class="secondary">Could not load charts.</span>');
+        showStatus(error && error.message ? error.message : String(error), 'error');
+      })
+      .getCharts();
   }
 
   /**
@@ -155,13 +164,13 @@
       $list.html('<span class="secondary">No charts found in the active sheet.</span>');
       return;
     }
-    $.each(charts, function(i, chart) {
+    $.each(charts, function (i, chart) {
       var inputId = 'sidebar-chart-' + i;
       var $item = $('<div>');
       $('<input type="checkbox" class="sidebar-chart" checked>')
-          .attr('id', inputId)
-          .val(chart.id)
-          .appendTo($item);
+        .attr('id', inputId)
+        .val(chart.id)
+        .appendTo($item);
       $('<label>').attr('for', inputId).text(chart.label).appendTo($item);
       $list.append($item);
     });
@@ -183,9 +192,11 @@
     var button = this;
     button.disabled = true;
 
-    var chartIds = $('.sidebar-chart:checked').map(function() {
-      return this.value;
-    }).get();
+    var chartIds = $('.sidebar-chart:checked')
+      .map(function () {
+        return this.value;
+      })
+      .get();
 
     if (chartIds.length === 0) {
       showStatus('Select at least one chart to resize', 'error');
@@ -206,17 +217,28 @@
 
     showStatus('Resizing...');
     google.script.run
-        .withSuccessHandler(function(result, element) {
-          var count = result.resized + ' chart' + (result.resized === 1 ? '' : 's');
-          showStatus('Resized ' + count + ' to ' + requested + ' (' + result.width + ' x ' + result.height + ' px)', 'success');
-          element.disabled = false;
-        })
-        .withFailureHandler(function(error, element) {
-          showStatus(error && error.message ? error.message : String(error), 'error');
-          element.disabled = false;
-        })
-        .withUserObject(button)
-        .resizeCharts(widthPixels, heightPixels, chartIds);
+      .withSuccessHandler(function (result, element) {
+        var count = result.resized + ' chart' + (result.resized === 1 ? '' : 's');
+        showStatus(
+          'Resized ' +
+            count +
+            ' to ' +
+            requested +
+            ' (' +
+            result.width +
+            ' x ' +
+            result.height +
+            ' px)',
+          'success',
+        );
+        element.disabled = false;
+      })
+      .withFailureHandler(function (error, element) {
+        showStatus(error && error.message ? error.message : String(error), 'error');
+        element.disabled = false;
+      })
+      .withUserObject(button)
+      .resizeCharts(widthPixels, heightPixels, chartIds);
   }
 
   /**

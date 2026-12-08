@@ -1,1 +1,13 @@
-*.png
+**/node_modules/**
+**/images/**
+**/*.png
+**/README*
+**/AGENTS.md
+**/CLAUDE.md
+**/LICENSE
+**/package.json
+**/package-lock.json
+**/jsconfig.json
+**/eslint.config.js
+**/.*
+**/.*/**
