@@ -54,13 +54,45 @@ function toPixels_(value, label) {
 }
 
 /**
- * Resizes all charts in current sheet
+ * Lists the charts in the active sheet with a human-readable label.
+ *
+ * @return {Object[]} Array of {id, label} objects.
+ */
+function getCharts() {
+  const sheet = SpreadsheetApp.getActiveSheet();
+  return sheet.getCharts().map(function(chart) {
+    return { id: String(chart.getChartId()), label: getChartLabel_(sheet, chart) };
+  });
+}
+
+/**
+ * Builds a label for a chart from its title and anchor cell.
+ *
+ * @param {Sheet} sheet
+ * @param {EmbeddedChart} chart
+ * @return {String}
+ */
+function getChartLabel_(sheet, chart) {
+  const info = chart.getContainerInfo();
+  const cell = sheet.getRange(info.getAnchorRow(), info.getAnchorColumn()).getA1Notation();
+  let title = null;
+  try {
+    title = chart.getOptions().get('title');
+  } catch (err) {
+    title = null;
+  }
+  return title ? title + ' (' + cell + ')' : 'Chart at ' + cell;
+}
+
+/**
+ * Resizes the selected charts in the current sheet.
  *
  * @param {Number} width in pixels
  * @param {Number} height in pixels
+ * @param {String[]} chartIds Ids of the charts to resize.
  * @return {Object} {resized, width, height}
  */
-function resizeAllCharts(width, height) {
+function resizeCharts(width, height, chartIds) {
   const widthPixels = toPixels_(width, 'Width');
   const heightPixels = toPixels_(height, 'Height');
   const sheet = SpreadsheetApp.getActiveSheet();
@@ -69,25 +101,38 @@ function resizeAllCharts(width, height) {
   if (charts.length === 0) {
     throw new Error('There are no charts in the active sheet "' + sheet.getName() + '".');
   }
+  if (!Array.isArray(chartIds) || chartIds.length === 0) {
+    throw new Error('Select at least one chart to resize.');
+  }
+
+  const selectedIds = chartIds.map(String);
+  const selected = charts.filter(function(chart) {
+    return selectedIds.indexOf(String(chart.getChartId())) !== -1;
+  });
+
+  if (selected.length === 0) {
+    throw new Error('None of the selected charts are in the active sheet "' + sheet.getName() + '". Refresh the chart list.');
+  }
 
   let resized = 0;
   const failures = [];
-  for (let i = 0; i < charts.length; i++) {
+  for (let i = 0; i < selected.length; i++) {
     try {
-      const newChart = charts[i].modify()
+      const newChart = selected[i].modify()
           .setOption('width', widthPixels)
           .setOption('height', heightPixels)
           .build();
       sheet.updateChart(newChart);
       resized++;
     } catch (err) {
-      console.error('resizeAllCharts: chart ' + (i + 1) + ' failed', err);
-      failures.push('chart ' + (i + 1) + ': ' + (err && err.message ? err.message : err));
+      const label = getChartLabel_(sheet, selected[i]);
+      console.error('resizeCharts: ' + label + ' failed', err);
+      failures.push(label + ': ' + (err && err.message ? err.message : err));
     }
   }
 
   if (failures.length > 0) {
-    throw new Error('Resized ' + resized + ' of ' + charts.length + ' charts. Failed ' + failures.join('; '));
+    throw new Error('Resized ' + resized + ' of ' + selected.length + ' charts. Failed ' + failures.join('; '));
   }
 
   return { resized: resized, width: widthPixels, height: heightPixels };
